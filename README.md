@@ -33,18 +33,22 @@ Create a `.env` file in the repository root:
 ```dotenv
 TAVILY_API_KEY=your_tavily_api_key
 SCRAPEGRAPH_API_KEY=your_scrapegraph_api_key
+MCP_API_KEY=your_generated_mcp_api_key
 ```
 
-Both environment variables are required. The server raises a configuration error during startup if either key is missing.
+The Tavily and ScrapeGraph keys are required for both transports. `MCP_API_KEY` is required only by the HTTP server and is not required for STDIO.
 
 ## Run the HTTP server
 
-The FastAPI application is the primary entry point for Streamable HTTP. By default it binds to `127.0.0.1:8080`.
+The FastAPI application is the primary entry point for Streamable HTTP. By default it binds to `127.0.0.1:8080`; this step accepts only loopback hosts.
 
 ```powershell
 $env:PYTHONPATH = "src"
+$env:MCP_API_KEY = python -c "import secrets; print(secrets.token_urlsafe(32))"
 python -m main
 ```
+
+The command above generates a random key and assigns it to the current PowerShell session without printing it. Alternatively, place `MCP_API_KEY` in the local `.env` file, which is excluded from Git. Do not commit the key or put it in a URL.
 
 Optional configuration:
 
@@ -56,11 +60,23 @@ $env:MCP_PORT = "8080"
 - MCP Streamable HTTP endpoint: `http://127.0.0.1:8080/mcp`
 - Health check: `http://127.0.0.1:8080/health` (returns `{"status":"ok"}`)
 
-Keep `MCP_HOST` on loopback for local testing. Do not bind to a public interface in this step.
+`MCP_HOST` may be `127.0.0.1`, `localhost`, or `::1`; non-loopback hosts are rejected. Do not bind to a public interface in this step.
+
+### Connect with MCP Inspector
+
+1. Start MCP Inspector and select **Streamable HTTP**.
+2. Set the server URL to `http://127.0.0.1:8080/mcp`.
+3. In the connection's custom headers, add:
+
+   | Header | Value |
+   | --- | --- |
+   | `Authorization` | `Bearer <your MCP_API_KEY>` |
+
+The header must be included on every request. Do not send the key in a query parameter or URL path.
 
 ## Run the STDIO server
 
-STDIO remains available for MCP Inspector and other local clients:
+STDIO remains available for MCP Inspector and other local clients. It does not check or require `MCP_API_KEY`:
 
 ```powershell
 $env:PYTHONPATH = "src"
