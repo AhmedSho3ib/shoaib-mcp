@@ -111,6 +111,7 @@ $env:MCP_PORT = "8080"
 ```
 
 - MCP Streamable HTTP endpoint: `http://127.0.0.1:8080/mcp`
+- Intro page: `http://127.0.0.1:8080/`
 - Health check: `http://127.0.0.1:8080/health` (returns `{"status":"ok"}`)
 
 `MCP_HOST` may be `127.0.0.1`, `localhost`, or `::1`; non-loopback hosts are rejected. Do not bind to a public interface in this step.
@@ -144,6 +145,8 @@ The Vercel endpoint is stateless: clients should use MCP protocol 2026-07-28 (th
 To deploy later, first link the project with `vercel link`, add the Secret variables in the Vercel dashboard (or with `vercel env add`), then deploy with `vercel deploy --prod`. Do not put secret values in source control or URLs.
 
 Check `/health` without authentication at `https://<deployment-host>/health`. For `/mcp`, connect with MCP Inspector or another MCP client using Streamable HTTP and set `Authorization: Bearer <MCP_API_KEY>` as a header. The API key is required on every MCP request.
+
+The public intro page at `https://<deployment-host>/` explains the endpoint, required authorization header, and available tools.
 
 ## Run the STDIO server
 

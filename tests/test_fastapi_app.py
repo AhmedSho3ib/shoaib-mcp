@@ -85,6 +85,17 @@ class FastApiMCPTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "ok"})
 
+    def test_public_introduction_page_explains_mcp_connection(self):
+        response = self.client.get("/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.headers["content-type"].startswith("text/html"))
+        self.assertIn("https://shoaib-mcp.vercel.app/mcp", response.text)
+        self.assertIn("Authorization: Bearer YOUR_MCP_API_KEY", response.text)
+        self.assertIn("tavily_search", response.text)
+        self.assertIn("web_scraping_tool", response.text)
+        self.assertIn("web_scraping_products_tool", response.text)
+
     def test_mcp_rejects_missing_invalid_and_malformed_authorization(self):
         for method in ("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"):
             with self.subTest(method=method):
@@ -266,7 +277,7 @@ class FastApiMCPTests(unittest.TestCase):
         with (
             self.assertLogs(level="INFO") as captured,
             patch(
-                "main.secrets.compare_digest",
+                "utils.http_security.secrets.compare_digest",
                 wraps=secrets.compare_digest,
             ) as compare_digest,
         ):
