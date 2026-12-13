@@ -21,8 +21,8 @@ _DNS_LABEL_RE = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z")
 
 
 def _get_mcp_api_key() -> str:
-    api_key = os.getenv("MCP_API_KEY")
-    if not api_key or not api_key.strip():
+    api_key = os.getenv("MCP_API_KEY", "").strip()
+    if not api_key:
         raise RuntimeError("MCP_API_KEY must be configured for the HTTP server.")
     return api_key
 

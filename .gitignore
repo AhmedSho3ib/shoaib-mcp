@@ -227,3 +227,6 @@ __marimo__/
 CrewAI.ipynb
 .vercel
 .env*
+.vercel/
+.env.*
+!.env.example

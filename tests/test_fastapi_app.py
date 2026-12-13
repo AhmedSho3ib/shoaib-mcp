@@ -108,7 +108,7 @@ class FastApiMCPTests(unittest.TestCase):
         self.assertNotIn(TEST_MCP_API_KEY, path_response.text)
 
     def test_http_startup_requires_a_nonempty_api_key(self):
-        for value in (None, "", "   "):
+        for value in (None, "", "   ", "\t \n"):
             with self.subTest(value=value):
                 environment = {} if value is None else {"MCP_API_KEY": value}
                 with patch.dict(os.environ, environment, clear=True):
@@ -118,6 +118,14 @@ class FastApiMCPTests(unittest.TestCase):
                     ) as raised:
                         app_module._get_mcp_api_key()
                 self.assertNotIn(TEST_MCP_API_KEY, str(raised.exception))
+
+    def test_http_startup_strips_surrounding_api_key_whitespace(self):
+        with patch.dict(
+            os.environ,
+            {"MCP_API_KEY": f" \t{TEST_MCP_API_KEY}\r\n "},
+            clear=True,
+        ):
+            self.assertEqual(app_module._get_mcp_api_key(), TEST_MCP_API_KEY)
 
     def test_http_host_is_limited_to_loopback(self):
         with patch.dict(os.environ, {}, clear=True):
