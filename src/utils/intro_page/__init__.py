@@ -47,20 +47,6 @@ INTRODUCTION_HTML = """<!doctype html>
         </div>
         <div class="env-chip"><span>.env</span><code>MCP_SERVER_URL=https://shoaib-mcp.vercel.app/mcp</code></div>
       </div>
-      <div class="hero-visual">
-        <div class="visual-glow"></div>
-        <div class="visual-card">
-          <div class="visual-top"><span><i></i> MCP CONNECTION</span><span class="live-pill">STATELESS</span></div>
-          <div class="visual-flow">
-            <div class="flow-node client-node"><span class="node-icon">✳</span><strong>AI client</strong><small>Claude · Cursor · Agents</small></div>
-            <div class="flow-connector"><span></span><small>Streamable HTTP</small><span></span></div>
-            <div class="flow-node server-node"><span class="server-symbol">⌘</span><strong>shoaib-mcp</strong><small>Bearer token · /mcp</small></div>
-            <div class="flow-connector"><span></span><small>server-side keys</small><span></span></div>
-            <div class="flow-tools"><span>⌕ <b>Web search</b></span><span>▤ <b>Page extraction</b></span><span>◇ <b>Product listings</b></span></div>
-          </div>
-          <div class="visual-foot"><span>ONE ENDPOINT</span><span>THREE TOOLS</span><span>YOUR PROVIDER KEYS STAY PRIVATE</span></div>
-        </div>
-      </div>
     </section>
 
     <section class="section-wrap architecture-section" id="architecture">
