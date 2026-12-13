@@ -145,6 +145,8 @@ $env:PYTHONPATH = "src"
 python -m server
 ```
 
+You can also start it directly from the repository root with `python src/server.py`.
+
 ## MCP client configuration
 
 Example STDIO configuration for an MCP client that uses a JSON configuration file:

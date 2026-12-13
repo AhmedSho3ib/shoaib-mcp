@@ -560,6 +560,30 @@ with TestClient(
             )
             self.assertEqual(response.status_code, 401)
 
+    def test_vercel_accepts_2025_03_26_initialize_request(self):
+        response = self.client.post(
+            "/mcp",
+            headers={"Authorization": f"Bearer {TEST_MCP_API_KEY}"},
+            json={
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2025-03-26",
+                    "capabilities": {},
+                    "clientInfo": {"name": "manual-test", "version": "1.0"},
+                },
+            },
+        )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        initialize_message = FastApiMCPTests._read_json_rpc_response(response)
+        self.assertEqual(
+            initialize_message["result"]["protocolVersion"],
+            "2025-03-26",
+        )
+        self.assertIsNone(response.headers.get("mcp-session-id"))
+
     def test_stateless_initialize_and_tool_listing_do_not_create_a_session(self):
         headers = self._headers()
         initialize_response = self.client.post(
