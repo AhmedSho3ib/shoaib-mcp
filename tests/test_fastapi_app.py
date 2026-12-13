@@ -1,16 +1,18 @@
 import asyncio
 import json
 import os
-from pathlib import Path
 import secrets
 import subprocess
 import sys
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
+import mcp_types
 from fastapi.testclient import TestClient
 from mcp.client.session import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
+from mcp.server import MCPServer
 from mcp.types import LATEST_PROTOCOL_VERSION
 
 TEST_MCP_API_KEY = "test-mcp-api-key"
@@ -23,11 +25,33 @@ with (
             "TAVILY_API_KEY": "test-tavily-key",
             "SCRAPEGRAPH_API_KEY": "test-scrapegraph-key",
             "SGAI_TIMEOUT": "30",
+            "VERCEL": "",
         },
     ),
     patch("dotenv.load_dotenv"),
 ):
     import main as app_module
+
+
+def create_vercel_test_app(environ):
+    server = MCPServer(
+        name="vercel-test-server",
+        instructions="Test server for Vercel-compatible HTTP behavior.",
+    )
+
+    @server.tool()
+    def test_tool(value: str) -> str:
+        return value
+
+    transport_security = app_module._get_vercel_transport_security(environ)
+    app = app_module._create_http_app(
+        server,
+        TEST_MCP_API_KEY,
+        "127.0.0.1",
+        stateless_http=True,
+        transport_security=transport_security,
+    )
+    return app, server
 
 
 class FastApiMCPTests(unittest.TestCase):
@@ -270,3 +294,347 @@ class FastApiMCPTests(unittest.TestCase):
             line for line in response.text.splitlines() if line.startswith("data: ")
         )
         return json.loads(data_line.removeprefix("data: "))
+
+
+class VercelFastApiMCPTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        environment = {
+            "VERCEL": "1",
+            "VERCEL_URL": "deployment.shoaib-mcp.vercel.app",
+            "VERCEL_BRANCH_URL": "branch.shoaib-mcp.vercel.app",
+            "VERCEL_PROJECT_PRODUCTION_URL": "shoaib-mcp.example.com",
+            "MCP_ALLOWED_HOSTS": "mcp.example.com,localhost:3000",
+            "MCP_ALLOWED_ORIGINS": (
+                "https://console.example.com,http://localhost:6274"
+            ),
+        }
+        cls.app, cls.server = create_vercel_test_app(environment)
+        cls.client = TestClient(
+            cls.app,
+            base_url="https://deployment.shoaib-mcp.vercel.app",
+        )
+        cls.client.__enter__()
+
+    @classmethod
+    def tearDownClass(cls):
+        try:
+            cls.client.__exit__(None, None, None)
+        finally:
+            if cls.server.session_manager._task_group is not None:
+                raise AssertionError("Vercel MCP session manager did not shut down.")
+
+    def test_vercel_and_explicit_custom_hosts_are_accepted(self):
+        for host in (
+            "deployment.shoaib-mcp.vercel.app",
+            "mcp.example.com",
+            "MCP.EXAMPLE.COM",
+        ):
+            with self.subTest(host=host):
+                response = self.client.post(
+                    "/mcp",
+                    headers=self._headers(host=host),
+                    json=self._initialize_request(),
+                )
+                self.assertEqual(response.status_code, 200)
+
+    def test_vercel_environment_activates_stateless_global_app(self):
+        project_root = Path(__file__).resolve().parents[1]
+        environment = {
+            "PATH": os.environ.get("PATH", ""),
+            "SYSTEMROOT": os.environ.get("SYSTEMROOT", ""),
+            "TEMP": os.environ.get("TEMP", ""),
+            "TMP": os.environ.get("TMP", ""),
+            "PYTHONPATH": str(project_root / "src"),
+            "PYTHON_DOTENV_DISABLED": "1",
+            "VERCEL": "1",
+            "VERCEL_URL": "deployment.shoaib-mcp.vercel.app",
+            "MCP_API_KEY": TEST_MCP_API_KEY,
+            "TAVILY_API_KEY": "test-tavily-key",
+            "SCRAPEGRAPH_API_KEY": "test-scrapegraph-key",
+        }
+        script = """
+import json
+from fastapi.testclient import TestClient
+import main
+
+assert main.VERCEL_DEPLOYMENT
+headers = {
+    "Accept": "application/json, text/event-stream",
+    "Authorization": "Bearer test-mcp-api-key",
+}
+with TestClient(
+    main.app,
+    base_url="https://deployment.shoaib-mcp.vercel.app",
+) as client:
+    initialize = client.post(
+        "/mcp",
+        headers=headers,
+        json={
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-03-26",
+                "capabilities": {},
+                "clientInfo": {"name": "deployment-test", "version": "1"},
+            },
+        },
+    )
+    assert initialize.status_code == 200, initialize.text
+    assert "mcp-session-id" not in initialize.headers
+    initialize_message = (
+        initialize.json()
+        if initialize.headers["content-type"].startswith("application/json")
+        else json.loads(
+            next(
+                line.removeprefix("data: ")
+                for line in initialize.text.splitlines()
+                if line.startswith("data: ")
+            )
+        )
+    )
+    session_headers = {
+        **headers,
+        "MCP-Protocol-Version": initialize_message["result"]["protocolVersion"],
+    }
+    notification = client.post(
+        "/mcp",
+        headers=session_headers,
+        json={"jsonrpc": "2.0", "method": "notifications/initialized"},
+    )
+    tools = client.post(
+        "/mcp",
+        headers=session_headers,
+        json={
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/list",
+            "params": {},
+        },
+    )
+    assert notification.status_code == 202, notification.text
+    assert tools.status_code == 200, tools.text
+    tools_message = (
+        tools.json()
+        if tools.headers["content-type"].startswith("application/json")
+        else json.loads(
+            next(
+                line.removeprefix("data: ")
+                for line in tools.text.splitlines()
+                if line.startswith("data: ")
+            )
+        )
+    )
+    names = {tool["name"] for tool in tools_message["result"]["tools"]}
+    assert {"tavily_search", "web_scraping_tool", "web_scraping_products_tool"} <= names
+    assert main.mcp_server.session_manager._server_instances == {}
+"""
+        result = subprocess.run(
+            [sys.executable, "-c", script],
+            cwd=project_root,
+            env=environment,
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=30,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_unrecognized_host_is_rejected(self):
+        response = self.client.post(
+            "/mcp",
+            headers=self._headers(host="unrecognized.example.net"),
+            json=self._initialize_request(),
+        )
+        self.assertEqual(response.status_code, 421)
+
+    def test_configured_origin_is_accepted_and_unrecognized_origin_rejected(self):
+        accepted = self.client.post(
+            "/mcp",
+            headers=self._headers(origin="HTTPS://CONSOLE.EXAMPLE.COM"),
+            json=self._initialize_request(),
+        )
+        rejected = self.client.post(
+            "/mcp",
+            headers=self._headers(origin="https://unrecognized.example.net"),
+            json=self._initialize_request(),
+        )
+
+        self.assertEqual(accepted.status_code, 200)
+        self.assertEqual(rejected.status_code, 403)
+
+    def test_health_is_public_but_mcp_requires_a_valid_bearer_token(self):
+        health_response = self.client.get("/health")
+        self.assertEqual(health_response.status_code, 200)
+        self.assertEqual(health_response.json(), {"status": "ok"})
+
+        for authorization in (None, "Bearer invalid"):
+            headers = self._headers()
+            if authorization is None:
+                headers.pop("Authorization")
+            else:
+                headers["Authorization"] = authorization
+
+            response = self.client.post(
+                "/mcp",
+                headers=headers,
+                json=self._initialize_request(),
+            )
+            self.assertEqual(response.status_code, 401)
+
+    def test_stateless_initialize_and_tool_listing_do_not_create_a_session(self):
+        headers = self._headers()
+        initialize_response = self.client.post(
+            "/mcp",
+            headers=headers,
+            json=self._initialize_request(),
+        )
+
+        self.assertEqual(initialize_response.status_code, 200)
+        self.assertIsNone(initialize_response.headers.get("mcp-session-id"))
+        initialize_message = FastApiMCPTests._read_json_rpc_response(
+            initialize_response
+        )
+        negotiated_version = initialize_message["result"]["protocolVersion"]
+
+        session_headers = {
+            **headers,
+            "MCP-Protocol-Version": negotiated_version,
+        }
+        notification_response = self.client.post(
+            "/mcp",
+            headers=session_headers,
+            json={
+                "jsonrpc": "2.0",
+                "method": "notifications/initialized",
+            },
+        )
+        tools_response = self.client.post(
+            "/mcp",
+            headers=session_headers,
+            json={
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "tools/list",
+                "params": {},
+            },
+        )
+
+        self.assertEqual(notification_response.status_code, 202)
+        self.assertEqual(tools_response.status_code, 200)
+        tools_message = FastApiMCPTests._read_json_rpc_response(tools_response)
+        self.assertEqual(
+            {tool["name"] for tool in tools_message["result"]["tools"]},
+            {"test_tool"},
+        )
+        self.assertEqual(self.server.session_manager._server_instances, {})
+
+    def test_modern_per_request_protocol_discovers_and_lists_tools(self):
+        version = "2026-07-28"
+        headers = {
+            **self._headers(),
+            "MCP-Protocol-Version": version,
+            "MCP-Method": "server/discover",
+        }
+        discover_response = self.client.post(
+            "/mcp",
+            headers=headers,
+            json=self._modern_request("server/discover", 1, version),
+        )
+
+        self.assertEqual(discover_response.status_code, 200)
+        self.assertIsNone(discover_response.headers.get("mcp-session-id"))
+        discover_message = FastApiMCPTests._read_json_rpc_response(discover_response)
+        self.assertIn(version, discover_message["result"]["supportedVersions"])
+
+        headers["MCP-Method"] = "tools/list"
+        tools_response = self.client.post(
+            "/mcp",
+            headers=headers,
+            json=self._modern_request("tools/list", 2, version),
+        )
+
+        self.assertEqual(tools_response.status_code, 200)
+        tools_message = FastApiMCPTests._read_json_rpc_response(tools_response)
+        self.assertEqual(
+            {tool["name"] for tool in tools_message["result"]["tools"]},
+            {"test_tool"},
+        )
+
+    def test_stateless_transport_rejects_non_post_methods(self):
+        headers = self._headers()
+        for method in ("GET", "DELETE"):
+            with self.subTest(method=method):
+                response = self.client.request(
+                    method,
+                    "/mcp",
+                    headers=headers,
+                )
+                self.assertEqual(response.status_code, 405)
+                self.assertEqual(response.headers.get("allow"), "POST")
+
+    def test_vercel_host_and_origin_configuration_rejects_wildcards_and_bad_values(
+        self,
+    ):
+        base_environment = {"VERCEL_URL": "deployment.shoaib-mcp.vercel.app"}
+
+        for key, value in (
+            ("MCP_ALLOWED_HOSTS", "*.example.com"),
+            ("MCP_ALLOWED_HOSTS", "https://example.com"),
+            ("MCP_ALLOWED_ORIGINS", "https://*.example.com"),
+            ("MCP_ALLOWED_ORIGINS", "http://example.com"),
+            ("MCP_ALLOWED_ORIGINS", "https://user@example.com"),
+            ("MCP_ALLOWED_ORIGINS", "https://example.com:"),
+            ("MCP_ALLOWED_ORIGINS", "https://example.com:0"),
+        ):
+            with (
+                self.subTest(key=key, value=value),
+                self.assertRaises(ValueError),
+            ):
+                app_module._get_vercel_transport_security(
+                    {**base_environment, key: value}
+                )
+
+    def _headers(self, *, host=None, origin=None):
+        headers = {
+            "Accept": "application/json, text/event-stream",
+            "Authorization": f"Bearer {TEST_MCP_API_KEY}",
+        }
+        if host is not None:
+            headers["Host"] = host
+        if origin is not None:
+            headers["Origin"] = origin
+        return headers
+
+    @staticmethod
+    def _initialize_request():
+        return {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {},
+                "clientInfo": {"name": "vercel-test-client", "version": "1.0"},
+            },
+        }
+
+    @staticmethod
+    def _modern_request(method, request_id, version):
+        return {
+            "jsonrpc": "2.0",
+            "id": request_id,
+            "method": method,
+            "params": {
+                "_meta": {
+                    mcp_types.PROTOCOL_VERSION_META_KEY: version,
+                    mcp_types.CLIENT_INFO_META_KEY: {
+                        "name": "vercel-test-client",
+                        "version": "1.0",
+                    },
+                    mcp_types.CLIENT_CAPABILITIES_META_KEY: {},
+                }
+            },
+        }

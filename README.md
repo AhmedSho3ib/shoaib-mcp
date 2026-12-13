@@ -118,6 +118,24 @@ $env:MCP_PORT = "8080"
 
 The header must be included on every request. Do not send the key in a query parameter or URL path.
 
+## Deploy to Vercel
+
+Vercel runs the FastAPI app from `src/main.py` using Python 3.13. The Vercel function is limited to 90 seconds; this is a request-serving function, not an always-running MCP process.
+
+Add these as **Secret** environment variables in the Vercel project settings for each environment where the app will run:
+
+- `MCP_API_KEY`
+- `TAVILY_API_KEY`
+- `SCRAPEGRAPH_API_KEY`
+
+Vercel's system environment variables must be enabled. The app allows the exact deployment, branch, and production hostnames supplied by Vercel. For custom domains, set `MCP_ALLOWED_HOSTS` to a comma-separated list of exact hostnames, without schemes or wildcards. If browser-based clients send an `Origin` header, set `MCP_ALLOWED_ORIGINS` to a comma-separated list of exact origins, including the scheme (for example `https://console.example.com`). Plain HTTP origins are accepted only for loopback hosts. Unconfigured hosts and origins are rejected.
+
+The Vercel endpoint is stateless: clients should use MCP protocol 2026-07-28 (the SDK's automatic client mode negotiates it) or a compatible legacy initialize/POST flow. In the legacy flow, initialization does not return a session ID and subsequent requests are independent. GET and DELETE requests are rejected; standalone GET event streams, session persistence, and server-initiated messages over a persistent session are not supported. Use Docker or another persistent host for clients that require stateful sessions. Local HTTP and STDIO retain their existing behavior.
+
+To deploy later, first link the project with `vercel link`, add the Secret variables in the Vercel dashboard (or with `vercel env add`), then deploy with `vercel deploy --prod`. Do not put secret values in source control or URLs.
+
+Check `/health` without authentication at `https://<deployment-host>/health`. For `/mcp`, connect with MCP Inspector or another MCP client using Streamable HTTP and set `Authorization: Bearer <MCP_API_KEY>` as a header. The API key is required on every MCP request.
+
 ## Run the STDIO server
 
 STDIO remains available for MCP Inspector and other local clients. It does not check or require `MCP_API_KEY`:
