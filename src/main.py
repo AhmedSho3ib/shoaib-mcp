@@ -194,7 +194,7 @@ def _get_vercel_transport_security(
 def _load_server_configuration() -> tuple[str, MCPServer]:
     load_dotenv()
     api_key = _get_mcp_api_key()
-    from server import server as configured_server
+    from src.server import server as configured_server
 
     return api_key, configured_server
 

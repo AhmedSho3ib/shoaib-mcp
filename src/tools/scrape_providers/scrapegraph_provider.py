@@ -2,15 +2,19 @@
 
 
 import json
+import logging
 import os
 import time
-import logging
 from typing import List, NoReturn, Optional
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError
 from scrapegraph_py import ScrapeGraphAI as ScrapeGraphClient
-from utils.url_validation import validate_public_http_url
+
+if __package__ and __package__.startswith("src."):
+    from src.utils.url_validation import validate_public_http_url
+else:
+    from utils.url_validation import validate_public_http_url
 
 logger = logging.getLogger(__name__)
 

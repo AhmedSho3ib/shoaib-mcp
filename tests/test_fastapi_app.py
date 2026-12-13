@@ -211,6 +211,30 @@ class FastApiMCPTests(unittest.TestCase):
             },
         )
 
+    def test_stdio_direct_script_entrypoint_imports_server(self):
+        project_root = Path(__file__).resolve().parents[1]
+        environment = os.environ.copy()
+        environment.pop("PYTHONPATH", None)
+        environment.update(
+            {
+                "PYTHON_DOTENV_DISABLED": "1",
+                "TAVILY_API_KEY": "direct-script-test-tavily-key",
+                "SCRAPEGRAPH_API_KEY": "direct-script-test-scrapegraph-key",
+            }
+        )
+        result = subprocess.run(
+            [sys.executable, "src/server.py"],
+            cwd=project_root,
+            env=environment,
+            input="",
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=15,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_mcp_endpoint_initializes_and_registers_existing_tools(self):
         headers = {
             "Accept": "application/json, text/event-stream",
@@ -355,6 +379,40 @@ class VercelFastApiMCPTests(unittest.TestCase):
                     json=self._initialize_request(),
                 )
                 self.assertEqual(response.status_code, 200)
+
+    def test_vercel_package_entrypoint_imports_server(self):
+        project_root = Path(__file__).resolve().parents[1]
+        environment = {
+            "PATH": os.environ.get("PATH", ""),
+            "SYSTEMROOT": os.environ.get("SYSTEMROOT", ""),
+            "TEMP": os.environ.get("TEMP", ""),
+            "TMP": os.environ.get("TMP", ""),
+            "PYTHONPATH": str(project_root),
+            "PYTHON_DOTENV_DISABLED": "1",
+            "VERCEL": "1",
+            "VERCEL_URL": "deployment.shoaib-mcp.vercel.app",
+            "MCP_API_KEY": TEST_MCP_API_KEY,
+            "TAVILY_API_KEY": "test-tavily-key",
+            "SCRAPEGRAPH_API_KEY": "test-scrapegraph-key",
+        }
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                (
+                    "import src.main as main; assert main.VERCEL_DEPLOYMENT; "
+                    "assert hasattr(main, 'mcp_server')"
+                ),
+            ],
+            cwd=project_root,
+            env=environment,
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=30,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_vercel_environment_activates_stateless_global_app(self):
         project_root = Path(__file__).resolve().parents[1]
