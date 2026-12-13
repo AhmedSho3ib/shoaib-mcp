@@ -2,10 +2,10 @@
 from dotenv import load_dotenv
 from mcp.server import MCPServer
 
-from shoaib_mcp.tools.search_providers.tavily_provider import (
+from tools.search_providers.tavily_provider import (
     register_search_tool,
 )
-from shoaib_mcp.tools.scrape_providers.scrapegraph_provider import (
+from tools.scrape_providers.scrapegraph_provider import (
     register_scrape_tool
 )
 

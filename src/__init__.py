@@ -1,0 +1,1 @@
+"""Source root for the shoaib-mcp server."""

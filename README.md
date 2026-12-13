@@ -36,13 +36,12 @@ SCRAPEGRAPH_API_KEY=your_scrapegraph_api_key
 ```
 
 Both environment variables are required. The server raises a configuration error during startup if either key is missing.
-ScrapeGraph requests are capped at a 55-second HTTP timeout to leave a small buffer before the MCP Inspector's default 60-second request deadline. A lower `SGAI_TIMEOUT` value is respected.
 
 ## Run the server
 
 ```powershell
 $env:PYTHONPATH = "src"
-python -m shoaib_mcp.server
+python -m server
 ```
 
 The server communicates over the MCP stdio transport.
@@ -58,7 +57,7 @@ Example configuration for an MCP client that uses a JSON configuration file:
       "command": "D:\\03 - Projects\\shoaib-mcp\\.venv\\Scripts\\python.exe",
       "args": [
         "-m",
-        "shoaib_mcp.server"
+        "server"
       ],
       "cwd": "D:\\03 - Projects\\shoaib-mcp",
       "env": {
@@ -139,13 +138,14 @@ Example input:
 
 ```text
 src/
-  shoaib_mcp/
-    server.py                         # MCP server entry point
-    tools/
-      search_providers/
-        tavily_provider.py            # Tavily search tool
-      scrape_providers/
-        scrapegraph_provider.py       # ScrapeGraph extraction tools
+  server.py                           # MCP server entry point
+  tools/
+    search_providers/
+      tavily_provider.py              # Tavily search tool
+    scrape_providers/
+      scrapegraph_provider.py         # ScrapeGraph extraction tools
+  utils/
+    url_validation.py                 # Shared URL validation
 CrewAI.ipynb                        # Additional experiment notebook
 requirements.txt                    # Python dependencies
 ```
@@ -155,3 +155,10 @@ requirements.txt                    # Python dependencies
 - API keys are loaded from environment variables through `python-dotenv`.
 - Product extraction uses Pydantic schemas to request structured results.
 - Missing or unavailable product fields are left empty rather than being generated.
+
+## Security and timeouts
+
+- Both ScrapeGraph tools accept only HTTP(S) URLs with public-looking hostnames and reject local, private, link-local, and reserved IP addresses, reserved local hostnames, malformed URLs, and embedded credentials.
+- URL validation does not resolve DNS. ScrapeGraph fetches pages from its own service, so this server cannot prevent DNS rebinding or a public hostname resolving to an internal address from that service. Complete SSRF protection requires egress restrictions or destination allowlisting at the fetching service/network layer.
+- Tavily searches use a 30-second provider timeout. The installed ScrapeGraph SDK uses `SGAI_TIMEOUT` in seconds for its HTTP client; this server caps values above 55 seconds and respects lower values. These provider-side settings do not change the MCP client deadline and do not guarantee a 55-second total wall-clock deadline for the full tool call.
+- The MCP Inspector's 60-second request timeout is controlled by the Inspector and is not changed by this server. ScrapeGraph's page-fetch `FetchConfig.timeout` is a separate setting; the current tools use the SDK default.
