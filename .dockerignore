@@ -1,0 +1,46 @@
+# Secrets and environment files
+.env*
+**/.env*
+*.env
+**/*.env
+*.env.*
+**/*.env.*
+env.*
+**/env.*
+
+# Virtual environments
+.venv/
+**/.venv/
+venv/
+**/venv/
+env/
+**/env/
+ENV/
+
+# Git and Python caches
+.git/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+
+# Tests and local development artifacts
+tests/
+**/tests/
+*.ipynb
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage*
+htmlcov/
+*.log
+tempCodeRunnerFile.py
+
+# IDE and editor configuration
+.vscode/
+.idea/
+.fleet/
+.vs/
+
+# OS metadata
+.DS_Store
+Thumbs.db

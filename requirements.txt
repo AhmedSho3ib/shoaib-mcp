@@ -29,7 +29,7 @@ Pygments==2.21.0
 PyJWT==2.15.1
 python-dotenv==1.2.4
 python-multipart==0.0.34
-pywin32==312
+pywin32==312; sys_platform == "win32"
 referencing==0.37.0
 regex==2026.12.8
 requests==2.34.2

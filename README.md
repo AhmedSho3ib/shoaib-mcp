@@ -17,6 +17,50 @@ All provider responses are returned as JSON text.
 - A Tavily API key
 - A ScrapeGraph API key
 
+## Run with Docker
+
+Docker Desktop with Docker Compose v2 is required. Create a local `.env` file in the project root containing the generated MCP key and the two provider keys. `.env` is excluded from both Git and the Docker build context and is passed to the container only at runtime.
+
+In PowerShell, generate the MCP key into a new `.env` file, then replace the provider-key placeholders with your own keys:
+
+```powershell
+@"
+MCP_API_KEY=$(python -c "import secrets; print(secrets.token_urlsafe(32))")
+TAVILY_API_KEY=replace_with_your_tavily_api_key
+SCRAPEGRAPH_API_KEY=replace_with_your_scrapegraph_api_key
+"@ | Set-Content -Encoding ascii .env
+```
+
+Build and start the container from the repository root:
+
+```powershell
+docker compose up --build --detach
+docker compose ps
+Invoke-RestMethod http://127.0.0.1:8080/health
+```
+
+The local endpoints are:
+
+- MCP Streamable HTTP: `http://127.0.0.1:8080/mcp`
+- Health check: `http://127.0.0.1:8080/health`
+
+The MCP API key is required at startup. The container listens on `0.0.0.0:8080` internally, but Compose publishes the port only on the host loopback interface. MCP's existing loopback host validation remains enabled.
+
+To connect MCP Inspector, run `npx @modelcontextprotocol/inspector`, select **Streamable HTTP**, set the URL to `http://127.0.0.1:8080/mcp`, and add this custom header:
+
+| Header | Value |
+| --- | --- |
+| `Authorization` | `Bearer <your MCP_API_KEY>` |
+
+Use the key from your local `.env` file; do not put it in the URL or commit the file. To view logs or stop the container:
+
+```powershell
+docker compose logs --follow
+docker compose down
+```
+
+STDIO remains available separately outside Docker. See [Run the STDIO server](#run-the-stdio-server); it does not require `MCP_API_KEY`.
+
 ## Installation
 
 From the repository root:

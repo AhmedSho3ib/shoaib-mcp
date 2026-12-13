@@ -1,0 +1,11 @@
+services:
+  shoaib-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    environment:
+      MCP_API_KEY: ${MCP_API_KEY:?Set MCP_API_KEY in .env or the shell environment}
+    ports:
+      - "127.0.0.1:8080:8080"
