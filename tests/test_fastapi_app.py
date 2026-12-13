@@ -61,6 +61,16 @@ class FastApiMCPTests(unittest.TestCase):
         cls.client = TestClient(app_module.app, base_url="http://127.0.0.1:8080")
         cls.client.__enter__()
 
+    def test_uvicorn_is_declared_as_a_production_dependency(self):
+        requirements_path = Path(__file__).resolve().parents[1] / "requirements.txt"
+        declared_dependencies = {
+            line.split("==", 1)[0].strip().casefold()
+            for line in requirements_path.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        }
+
+        self.assertIn("uvicorn", declared_dependencies)
+
     @classmethod
     def tearDownClass(cls):
         try:
