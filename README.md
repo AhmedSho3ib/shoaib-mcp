@@ -37,18 +37,39 @@ SCRAPEGRAPH_API_KEY=your_scrapegraph_api_key
 
 Both environment variables are required. The server raises a configuration error during startup if either key is missing.
 
-## Run the server
+## Run the HTTP server
+
+The FastAPI application is the primary entry point for Streamable HTTP. By default it binds to `127.0.0.1:8080`.
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m main
+```
+
+Optional configuration:
+
+```powershell
+$env:MCP_HOST = "127.0.0.1"
+$env:MCP_PORT = "8080"
+```
+
+- MCP Streamable HTTP endpoint: `http://127.0.0.1:8080/mcp`
+- Health check: `http://127.0.0.1:8080/health` (returns `{"status":"ok"}`)
+
+Keep `MCP_HOST` on loopback for local testing. Do not bind to a public interface in this step.
+
+## Run the STDIO server
+
+STDIO remains available for MCP Inspector and other local clients:
 
 ```powershell
 $env:PYTHONPATH = "src"
 python -m server
 ```
 
-The server communicates over the MCP stdio transport.
-
 ## MCP client configuration
 
-Example configuration for an MCP client that uses a JSON configuration file:
+Example STDIO configuration for an MCP client that uses a JSON configuration file:
 
 ```json
 {
@@ -138,6 +159,7 @@ Example input:
 
 ```text
 src/
+  main.py                             # FastAPI / Streamable HTTP entry point
   server.py                           # MCP server entry point
   tools/
     search_providers/
