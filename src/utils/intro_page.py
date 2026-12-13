@@ -61,7 +61,10 @@ INTRODUCTION_HTML = """<!doctype html>
       <p>Search and extraction are powered by provider accounts configured by the server operator.</p>
     </section>
 
-    <footer>Health check: <a href="/health"><code>/health</code></a> · MCP endpoint: <code>/mcp</code></footer>
+    <footer>
+      Health check: <a href="/health"><code>/health</code></a> · MCP endpoint: <code>/mcp</code> ·
+      <a href="https://github.com/AhmedSho3ib/shoaib-mcp">GitHub repository</a>
+    </footer>
   </main>
 </body>
 </html>"""

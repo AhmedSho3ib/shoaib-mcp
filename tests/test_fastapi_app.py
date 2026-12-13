@@ -96,6 +96,10 @@ class FastApiMCPTests(unittest.TestCase):
         self.assertIn("web_scraping_tool", response.text)
         self.assertIn("web_scraping_products_tool", response.text)
         self.assertIn('src="/intro-image.jpeg"', response.text)
+        self.assertIn(
+            'href="https://github.com/AhmedSho3ib/shoaib-mcp"',
+            response.text,
+        )
 
     def test_intro_image_is_served_as_jpeg(self):
         response = self.client.get("/intro-image.jpeg")
