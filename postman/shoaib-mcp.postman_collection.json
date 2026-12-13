@@ -1,0 +1,433 @@
+{
+  "info": {
+    "_postman_id": "bb011c9d-40c1-4b88-a83a-2d396c2218db",
+    "name": "shoaib-mcp",
+    "description": "Connect to the shoaib-mcp Streamable HTTP endpoint. Set mcpApiKey before sending MCP requests. Run Initialize, then Initialized notification, then List tools or a tool call.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{mcpApiKey}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const query = pm.collectionVariables.get('query') || '';",
+          "pm.collectionVariables.set('queryJson', JSON.stringify(query));",
+          "const pageUrl = pm.collectionVariables.get('pageUrl') || '';",
+          "pm.collectionVariables.set('pageUrlJson', JSON.stringify(pageUrl));",
+          "const sessionId = pm.collectionVariables.get('sessionId');",
+          "if (sessionId) {",
+          "  pm.request.headers.upsert({ key: 'MCP-Session-Id', value: sessionId });",
+          "} else {",
+          "  pm.request.headers.remove('MCP-Session-Id');",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Health check",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health",
+        "description": "Check that the HTTP server is reachable. No MCP API key is required."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Health endpoint is ready', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json()).to.have.property('status', 'ok');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "Initialize",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, text/event-stream"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"initialize\",\n  \"params\": {\n    \"protocolVersion\": \"2025-11-25\",\n    \"capabilities\": {},\n    \"clientInfo\": {\n      \"name\": \"Postman\",\n      \"version\": \"1.0.0\"\n    }\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/mcp",
+        "description": "Begin an MCP connection and save the negotiated protocol version and session ID automatically. Compatible with both stateful local/Docker hosting and stateless Vercel deployments."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);",
+              "const contentType = pm.response.headers.get('Content-Type') || '';",
+              "let rpcMessage;",
+              "if (contentType.includes('application/json')) {",
+              "  rpcMessage = pm.response.json();",
+              "} else {",
+              "  const dataLine = pm.response.text().split(/\\r?\\n/).find((line) => line.startsWith('data: '));",
+              "  pm.expect(dataLine, 'SSE data message').to.be.a('string');",
+              "  rpcMessage = JSON.parse(dataLine.slice(6));",
+              "}",
+              "pm.test('MCP initialization succeeded', function () {",
+              "  pm.expect(rpcMessage).to.have.property('result');",
+              "  pm.expect(rpcMessage.result).to.have.property('protocolVersion');",
+              "});",
+              "pm.collectionVariables.set('protocolVersion', rpcMessage.result.protocolVersion);",
+              "const sessionId = pm.response.headers.get('MCP-Session-Id');",
+              "if (sessionId) {",
+              "  pm.collectionVariables.set('sessionId', sessionId);",
+              "} else {",
+              "  pm.collectionVariables.unset('sessionId');",
+              "}"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "Initialized notification",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, text/event-stream"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "MCP-Protocol-Version",
+            "value": "{{protocolVersion}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"notifications/initialized\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/mcp",
+        "description": "Complete the MCP initialization handshake before issuing requests."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Initialized notification accepted', function () {",
+              "  pm.response.to.have.status(202);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "List tools",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, text/event-stream"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "MCP-Protocol-Version",
+            "value": "{{protocolVersion}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"tools/list\",\n  \"params\": {}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/mcp",
+        "description": "Return the MCP tools registered by this server."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const contentType = pm.response.headers.get('Content-Type') || '';",
+              "let rpcMessage;",
+              "if (contentType.includes('application/json')) {",
+              "  rpcMessage = pm.response.json();",
+              "} else {",
+              "  const dataLine = pm.response.text().split(/\\r?\\n/).find((line) => line.startsWith('data: '));",
+              "  pm.expect(dataLine, 'SSE data message').to.be.a('string');",
+              "  rpcMessage = JSON.parse(dataLine.slice(6));",
+              "}",
+              "pm.test('Tool list returned', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const result = rpcMessage.result;",
+              "  pm.expect(result.tools.map((tool) => tool.name)).to.include.members([",
+              "    'tavily_search',",
+              "    'web_scraping_tool',",
+              "    'web_scraping_products_tool'",
+              "  ]);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "Call tavily_search",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, text/event-stream"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "MCP-Protocol-Version",
+            "value": "{{protocolVersion}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"tavily_search\",\n    \"arguments\": {\n      \"query\": {{queryJson}},\n      \"max_results\": {{maxResults}}\n    }\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/mcp",
+        "description": "Search the web. Requires a configured Tavily API key on the server."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const contentType = pm.response.headers.get('Content-Type') || '';",
+              "let rpcMessage;",
+              "if (contentType.includes('application/json')) {",
+              "  rpcMessage = pm.response.json();",
+              "} else {",
+              "  const dataLine = pm.response.text().split(/\\r?\\n/).find((line) => line.startsWith('data: '));",
+              "  pm.expect(dataLine, 'SSE data message').to.be.a('string');",
+              "  rpcMessage = JSON.parse(dataLine.slice(6));",
+              "}",
+              "pm.test('Search tool call returned', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(rpcMessage).to.have.property('result');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "Call web_scraping_tool",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, text/event-stream"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "MCP-Protocol-Version",
+            "value": "{{protocolVersion}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 4,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"web_scraping_tool\",\n    \"arguments\": {\n      \"page_url\": {{pageUrlJson}}\n    }\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/mcp",
+        "description": "Extract product information from a product page. Requires a configured ScrapeGraph API key on the server."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const contentType = pm.response.headers.get('Content-Type') || '';",
+              "let rpcMessage;",
+              "if (contentType.includes('application/json')) {",
+              "  rpcMessage = pm.response.json();",
+              "} else {",
+              "  const dataLine = pm.response.text().split(/\\r?\\n/).find((line) => line.startsWith('data: '));",
+              "  pm.expect(dataLine, 'SSE data message').to.be.a('string');",
+              "  rpcMessage = JSON.parse(dataLine.slice(6));",
+              "}",
+              "pm.test('Product extraction call returned', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(rpcMessage).to.have.property('result');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "Call web_scraping_products_tool",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, text/event-stream"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "MCP-Protocol-Version",
+            "value": "{{protocolVersion}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 5,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"web_scraping_products_tool\",\n    \"arguments\": {\n      \"page_url\": {{pageUrlJson}}\n    }\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/mcp",
+        "description": "Extract products from a category or listing page. Requires a configured ScrapeGraph API key on the server."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const contentType = pm.response.headers.get('Content-Type') || '';",
+              "let rpcMessage;",
+              "if (contentType.includes('application/json')) {",
+              "  rpcMessage = pm.response.json();",
+              "} else {",
+              "  const dataLine = pm.response.text().split(/\\r?\\n/).find((line) => line.startsWith('data: '));",
+              "  pm.expect(dataLine, 'SSE data message').to.be.a('string');",
+              "  rpcMessage = JSON.parse(dataLine.slice(6));",
+              "}",
+              "pm.test('Listing extraction call returned', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(rpcMessage).to.have.property('result');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080",
+      "type": "string"
+    },
+    {
+      "key": "mcpApiKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "protocolVersion",
+      "value": "2025-11-25",
+      "type": "string"
+    },
+    {
+      "key": "sessionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "query",
+      "value": "latest AI MCP server updates",
+      "type": "string"
+    },
+    {
+      "key": "maxResults",
+      "value": "5",
+      "type": "string"
+    },
+    {
+      "key": "pageUrl",
+      "value": "https://example.com/products/example-product",
+      "type": "string"
+    }
+  ]
+}

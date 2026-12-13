@@ -52,6 +52,15 @@ To connect MCP Inspector, run `npx @modelcontextprotocol/inspector`, select **St
 | --- | --- |
 | `Authorization` | `Bearer <your MCP_API_KEY>` |
 
+### Connect with Postman
+
+1. Import [the Postman collection](./postman/shoaib-mcp.postman_collection.json) into Postman.
+2. Open the collection's variables and set `mcpApiKey` to the `MCP_API_KEY` from your local `.env` file. Change `baseUrl` if the server is not running locally.
+3. Send **Initialize**, then **Initialized notification**.
+4. Send **List tools** to see available tools, or send one of the **Call ...** requests. Set `query`, `maxResults`, or `pageUrl` in the collection variables as needed.
+
+The collection captures the negotiated protocol version and session ID automatically, omitting the session ID for stateless deployments. Tool calls use the provider API keys configured on the server; do not put those keys in Postman.
+
 Use the key from your local `.env` file; do not put it in the URL or commit the file. To view logs or stop the container:
 
 ```powershell

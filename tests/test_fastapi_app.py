@@ -235,6 +235,29 @@ class FastApiMCPTests(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_http_entrypoint_imports_server_from_src_directory(self):
+        project_root = Path(__file__).resolve().parents[1]
+        environment = os.environ.copy()
+        environment.update(
+            {
+                "PYTHON_DOTENV_DISABLED": "1",
+                "MCP_API_KEY": TEST_MCP_API_KEY,
+                "TAVILY_API_KEY": "http-test-tavily-key",
+                "SCRAPEGRAPH_API_KEY": "http-test-scrapegraph-key",
+            }
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", "import main"],
+            cwd=project_root / "src",
+            env=environment,
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=15,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_mcp_endpoint_initializes_and_registers_existing_tools(self):
         headers = {
             "Accept": "application/json, text/event-stream",
