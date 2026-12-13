@@ -36,6 +36,7 @@ SCRAPEGRAPH_API_KEY=your_scrapegraph_api_key
 ```
 
 Both environment variables are required. The server raises a configuration error during startup if either key is missing.
+ScrapeGraph requests are capped at a 55-second HTTP timeout to leave a small buffer before the MCP Inspector's default 60-second request deadline. A lower `SGAI_TIMEOUT` value is respected.
 
 ## Run the server
 
@@ -120,7 +121,7 @@ Example input:
 
 ### `web_scraping_products_tool`
 
-Extracts factual product information for multiple items on a category or listing page.
+Extracts factual product information for up to 10 items on a category or listing page. If the page contains more products, the first visible items are prioritized.
 
 | Parameter | Type | Description |
 | --- | --- | --- |

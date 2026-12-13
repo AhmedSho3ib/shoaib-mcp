@@ -11,6 +11,8 @@ from pydantic import BaseModel, Field
 from scrapegraph_py import ScrapeGraphAI as ScrapeGraphClient
 logger = logging.getLogger(__name__)
 
+MAX_SCRAPE_REQUEST_TIMEOUT_SECONDS = 55
+
 # Product schemas
 
 class ProductSpec(BaseModel):
@@ -66,7 +68,10 @@ class SingleExtractedProduct(BaseModel):
 
 
 class AllExtractedProducts(BaseModel):
-    products: List[SingleExtractedProduct]
+    products: List[SingleExtractedProduct] = Field(
+        default_factory=list,
+        max_length=10,
+    )
 
 
 def register_scrape_tool(server):
@@ -75,6 +80,15 @@ def register_scrape_tool(server):
 
     if not api_key:
         raise ValueError("SCRAPEGRAPH_API_KEY is not configured.")
+
+    configured_timeout = int(os.getenv("SGAI_TIMEOUT", "120"))
+    if configured_timeout > MAX_SCRAPE_REQUEST_TIMEOUT_SECONDS:
+        logger.warning(
+            "Capping SGAI_TIMEOUT at %s seconds so MCP callers receive a response "
+            "before the 60-second Inspector timeout.",
+            MAX_SCRAPE_REQUEST_TIMEOUT_SECONDS,
+        )
+        os.environ["SGAI_TIMEOUT"] = str(MAX_SCRAPE_REQUEST_TIMEOUT_SECONDS)
 
     # Initialize ScrapeGraph client once
     scrape_client = ScrapeGraphClient(api_key=api_key)
@@ -142,7 +156,8 @@ def register_scrape_tool(server):
 
         result = scrape_client.extract(
             prompt=(
-                "Extract all products available on this listing page. "
+                "Extract up to 10 products available on this listing page. "
+                "Prioritize products visible near the top of the page. "
                 "For each product, extract its title, image URL, product URL, "
                 "current price, original price if available, discount percentage "
                 "if available, and factual product specifications when available. "
