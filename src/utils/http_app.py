@@ -39,7 +39,10 @@ def _create_http_app(
             yield
 
     app = FastAPI(lifespan=lifespan)
-    intro_image_path = Path(__file__).with_name("intro_image.jpeg")
+    intro_page_dir = Path(__file__).parent / "intro_page"
+    intro_image_path = intro_page_dir / "intro_image.jpeg"
+    intro_css_path = intro_page_dir / "intro.css"
+    intro_js_path = intro_page_dir / "intro.js"
 
     @app.get("/", response_class=HTMLResponse)
     async def introduction() -> str:
@@ -48,6 +51,14 @@ def _create_http_app(
     @app.get("/intro-image.jpeg", include_in_schema=False)
     async def intro_image() -> FileResponse:
         return FileResponse(intro_image_path, media_type="image/jpeg")
+
+    @app.get("/intro.css", include_in_schema=False)
+    async def intro_stylesheet() -> FileResponse:
+        return FileResponse(intro_css_path, media_type="text/css")
+
+    @app.get("/intro.js", include_in_schema=False)
+    async def intro_script() -> FileResponse:
+        return FileResponse(intro_js_path, media_type="application/javascript")
 
     @app.get("/health")
     async def health() -> dict[str, str]:

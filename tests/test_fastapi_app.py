@@ -96,6 +96,8 @@ class FastApiMCPTests(unittest.TestCase):
         self.assertIn("web_scraping_tool", response.text)
         self.assertIn("web_scraping_products_tool", response.text)
         self.assertIn('src="/intro-image.jpeg"', response.text)
+        self.assertIn('href="/intro.css"', response.text)
+        self.assertIn('src="/intro.js"', response.text)
         self.assertIn(
             'href="https://github.com/AhmedSho3ib/shoaib-mcp"',
             response.text,
@@ -107,6 +109,17 @@ class FastApiMCPTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["content-type"], "image/jpeg")
         self.assertTrue(response.content.startswith(b"\xff\xd8"))
+
+    def test_intro_styles_and_scripts_are_served(self):
+        stylesheet = self.client.get("/intro.css")
+        script = self.client.get("/intro.js")
+
+        self.assertEqual(stylesheet.status_code, 200)
+        self.assertTrue(stylesheet.headers["content-type"].startswith("text/css"))
+        self.assertIn(".site-header", stylesheet.text)
+        self.assertEqual(script.status_code, 200)
+        self.assertTrue(script.headers["content-type"].startswith("application/javascript"))
+        self.assertIn("updateRequestPreview", script.text)
 
     def test_mcp_rejects_missing_invalid_and_malformed_authorization(self):
         for method in ("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"):
