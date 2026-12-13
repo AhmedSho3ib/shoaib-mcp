@@ -97,3 +97,37 @@ mainNav.querySelectorAll("a").forEach((link) => {
     mainNav.classList.remove("is-open");
   });
 });
+
+const topologyDescription = document.querySelector("#topology-description");
+const topologyNodes = document.querySelectorAll("[data-topology-node]");
+const topologyLinks = document.querySelectorAll("[data-topology-link]");
+const topologyDescriptions = {
+  client: "An MCP-compatible client sends JSON-RPC requests to the server over Streamable HTTP.",
+  server: "The server exposes the /mcp endpoint and validates client bearer keys. Provider keys stay on the server.",
+  search: "tavily_search sends a query to the configured Tavily provider and returns web results.",
+  product: "web_scraping_tool extracts product details from a single public product page.",
+  listing: "web_scraping_products_tool extracts product details from a public category or listing page.",
+};
+
+function updateTopologySelection(selectedNode) {
+  topologyNodes.forEach((node) => {
+    const isSelected = node.dataset.topologyNode === selectedNode;
+    node.classList.toggle("is-selected", isSelected);
+    node.setAttribute("aria-pressed", String(isSelected));
+  });
+
+  topologyLinks.forEach((link) => {
+    const isActive =
+      selectedNode !== "client" ||
+      link.dataset.topologyLink === "client-server";
+    link.classList.toggle("is-active", isActive);
+  });
+
+  topologyDescription.textContent = topologyDescriptions[selectedNode];
+}
+
+topologyNodes.forEach((node) => {
+  node.addEventListener("click", () => {
+    updateTopologySelection(node.dataset.topologyNode);
+  });
+});

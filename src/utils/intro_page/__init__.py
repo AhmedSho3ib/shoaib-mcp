@@ -68,9 +68,51 @@ INTRODUCTION_HTML = """<!doctype html>
         <div><div class="eyebrow">01 / Architecture</div><h2>One connection. A clear path to your tools.</h2></div>
         <p>Compatible MCP clients connect to the server over Streamable HTTP. Provider API keys are configured by the server operator.</p>
       </div>
-      <figure class="diagram-frame">
-        <img src="/intro-image.jpeg" alt="shoaib-mcp architecture diagram showing clients connecting through MCP to search and product research tools." loading="lazy">
-        <figcaption>Clients → shoaib-mcp → search and product research providers</figcaption>
+      <figure class="topology">
+        <div class="topology-grid" aria-label="Interactive MCP connection topology">
+          <div class="topology-group">
+            <div class="topology-group-label">MCP CLIENT</div>
+            <button class="topology-node topology-client" type="button" data-topology-node="client" aria-pressed="false">
+              <span class="topology-icon" aria-hidden="true">✳</span>
+              <span><strong>AI client</strong><small>Claude · Cursor · MCP apps</small></span>
+            </button>
+          </div>
+          <div class="topology-link is-active" data-topology-link="client-server" aria-hidden="true">
+            <span>Streamable HTTP</span><i></i>
+          </div>
+          <button class="topology-node topology-server is-selected" type="button" data-topology-node="server" aria-pressed="true">
+            <span class="topology-server-status"><i></i> MCP SERVER</span>
+            <span class="topology-server-mark" aria-hidden="true">⌘</span>
+            <strong>shoaib-mcp</strong>
+            <code>https://shoaib-mcp.vercel.app/mcp</code>
+            <small>Bearer key authentication</small>
+          </button>
+          <div class="topology-link is-active" data-topology-link="server-tools" aria-hidden="true">
+            <span>Tool calls</span><i></i>
+          </div>
+          <div class="topology-group">
+            <div class="topology-group-label">AVAILABLE TOOLS</div>
+            <div class="topology-tools">
+              <button class="topology-node topology-tool" type="button" data-topology-node="search" aria-pressed="false">
+                <span class="topology-tool-icon" aria-hidden="true">⌕</span>
+                <span><strong>tavily_search</strong><small>Web search</small></span>
+              </button>
+              <button class="topology-node topology-tool" type="button" data-topology-node="product" aria-pressed="false">
+                <span class="topology-tool-icon" aria-hidden="true">▤</span>
+                <span><strong>web_scraping_tool</strong><small>Product page extraction</small></span>
+              </button>
+              <button class="topology-node topology-tool" type="button" data-topology-node="listing" aria-pressed="false">
+                <span class="topology-tool-icon" aria-hidden="true">◇</span>
+                <span><strong>web_scraping_products_tool</strong><small>Product listing extraction</small></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="topology-detail" aria-live="polite">
+          <span>SELECTED NODE</span>
+          <p id="topology-description">The server exposes the /mcp endpoint and validates client bearer keys. Provider keys stay on the server.</p>
+        </div>
+        <figcaption>Illustrative request path · Select a node to see its role</figcaption>
       </figure>
     </section>
 

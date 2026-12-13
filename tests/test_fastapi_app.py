@@ -95,7 +95,10 @@ class FastApiMCPTests(unittest.TestCase):
         self.assertIn("tavily_search", response.text)
         self.assertIn("web_scraping_tool", response.text)
         self.assertIn("web_scraping_products_tool", response.text)
-        self.assertIn('src="/intro-image.jpeg"', response.text)
+        self.assertIn('class="topology-grid"', response.text)
+        self.assertIn('data-topology-node="server"', response.text)
+        self.assertIn('id="topology-description"', response.text)
+        self.assertNotIn('src="/intro-image.jpeg"', response.text)
         self.assertIn('href="/intro.css"', response.text)
         self.assertIn('src="/intro.js"', response.text)
         self.assertIn(
