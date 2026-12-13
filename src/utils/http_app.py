@@ -2,9 +2,10 @@
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from mcp.server import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 
@@ -38,10 +39,15 @@ def _create_http_app(
             yield
 
     app = FastAPI(lifespan=lifespan)
+    intro_image_path = Path(__file__).with_name("intro_image.jpeg")
 
     @app.get("/", response_class=HTMLResponse)
     async def introduction() -> str:
         return INTRODUCTION_HTML
+
+    @app.get("/intro-image.jpeg", include_in_schema=False)
+    async def intro_image() -> FileResponse:
+        return FileResponse(intro_image_path, media_type="image/jpeg")
 
     @app.get("/health")
     async def health() -> dict[str, str]:

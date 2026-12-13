@@ -16,6 +16,7 @@ INTRODUCTION_HTML = """<!doctype html>
     h1 { margin: 14px 0; font-size: clamp(2.4rem, 8vw, 4.5rem); letter-spacing: -.055em; line-height: 1.04; }
     h1 span { color: #60a5fa; }
     .lead { max-width: 650px; color: #bac5dc; font-size: 1.15rem; line-height: 1.7; }
+    .intro-image { display: block; width: 100%; height: auto; margin: 34px 0; border: 1px solid #293653; border-radius: 18px; box-shadow: 0 24px 80px rgb(0 0 0 / 35%); }
     section { margin-top: 32px; padding: 24px; border: 1px solid #293653; border-radius: 18px; background: rgb(16 24 43 / 88%); }
     h2 { margin: 0 0 16px; font-size: 1.2rem; }
     p, li { color: #bac5dc; line-height: 1.65; }
@@ -37,6 +38,7 @@ INTRODUCTION_HTML = """<!doctype html>
     <div class="eyebrow">Model Context Protocol · Streamable HTTP</div>
     <h1>Meet <span>shoaib-mcp</span></h1>
     <p class="lead">Give your MCP-compatible assistant web search and product research tools through one secure server.</p>
+    <img class="intro-image" src="/intro-image.jpeg" alt="Diagram showing shoaib-mcp connecting MCP clients to web search and product research tools.">
 
     <section aria-labelledby="connect-title">
       <h2 id="connect-title">Connect your MCP client</h2>

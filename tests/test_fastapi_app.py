@@ -95,6 +95,14 @@ class FastApiMCPTests(unittest.TestCase):
         self.assertIn("tavily_search", response.text)
         self.assertIn("web_scraping_tool", response.text)
         self.assertIn("web_scraping_products_tool", response.text)
+        self.assertIn('src="/intro-image.jpeg"', response.text)
+
+    def test_intro_image_is_served_as_jpeg(self):
+        response = self.client.get("/intro-image.jpeg")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["content-type"], "image/jpeg")
+        self.assertTrue(response.content.startswith(b"\xff\xd8"))
 
     def test_mcp_rejects_missing_invalid_and_malformed_authorization(self):
         for method in ("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"):
